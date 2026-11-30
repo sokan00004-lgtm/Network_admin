@@ -3,16 +3,16 @@ name: Sokan_Network_admin1
 services:
   admin:
     build:
-      context: ./admin
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: admin/Dockerfile
     container_name: Sokan_Network_admin
     ports:
       - "8198:80"
 
   client:
     build:
-      context: ./client
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: client/Dockerfile
     container_name: Sokan_Network_client
     ports:
       - "8156:80"
