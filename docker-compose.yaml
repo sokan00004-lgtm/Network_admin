@@ -16,3 +16,15 @@ services:
     container_name: Sokan_Network_client
     ports:
       - "8156:80"
+
+
+  postgresql:
+    build:
+      context: .
+      dockerfile: postgresql/Dockerfile
+    container_name: Sokan_Network_postgres
+    environment:
+      POSTGRES_USER: $POSTGRES_USER
+      POSTGRES_PASSWORD: $POSTGRES_PASSWORD
+    ports:
+      - "5432:5432"
