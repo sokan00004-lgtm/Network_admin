@@ -28,3 +28,11 @@ services:
       POSTGRES_PASSWORD: $POSTGRES_PASSWORD
     ports:
       - "5432:5432"
+
+
+  fastapi:
+    build:
+      context: .
+      dockerfile: fastapi/Dockerfile
+    ports:
+      - "5002:8000"
