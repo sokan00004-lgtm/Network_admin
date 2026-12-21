@@ -1,25 +1,37 @@
-from fastapi import FastAPI
-from db import update_user
-from db import *
+from contextlib import asynccontextmanager
 
-app = FastAPI()
+from fastapi import FastAPI
+
+from db import create_table, create_user, delete_user, read_user, update_user
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await create_table()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
+
 
 @app.post("/create_user")
-async def _(username, password):
+async def create_user_endpoint(username: str, password: str):
     await create_user(username, password)
-    return "created"
+    return {"status": "created"}
 
-@app.post("/read_user")
-async def _():
-    result = await read_user()
-    return result
 
-@app.post("/update_user")
-async def _(id, username, password):
+@app.get("/read_user")
+async def read_user_endpoint():
+    return await read_user()
+
+
+@app.put("/update_user")
+async def update_user_endpoint(id: int, username: str, password: str):
     await update_user(id, username, password)
-    return "update"
+    return {"status": "updated"}
 
-@app.post("/delete_user")
-async def _(id):
+
+@app.delete("/delete_user")
+async def delete_user_endpoint(id: int):
     await delete_user(id)
-    return "deleted"
+    return {"status": "deleted"}

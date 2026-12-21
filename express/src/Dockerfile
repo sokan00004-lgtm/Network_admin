@@ -1,12 +1,13 @@
-FROM node:20-alphine
+FROM node:20-alpine
 
-COPY express/ express/
+WORKDIR /app
 
-WORKDIR /express
+COPY express/package.json express/package-lock.json ./
 
-RUN npm install express
+RUN npm ci
+
+COPY express/src/ ./src/
 
 EXPOSE 3000
 
 CMD ["node", "src/main.js"]
-

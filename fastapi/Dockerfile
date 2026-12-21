@@ -1,12 +1,11 @@
 FROM python:3.12-slim
 
+WORKDIR /app
 
-COPY fastapi/ fastapi/
+RUN pip install --no-cache-dir "fastapi[standard]" asyncpg
 
-WORKDIR /
-
-RUN pip3 install fastapi[standard] asyncpg
+COPY fastapi/ /app/
 
 EXPOSE 8000
 
-CMD ["fastapi", "run", "fastapi/main.py"]
+CMD ["fastapi", "run", "main.py", "--host", "0.0.0.0", "--port", "8000"]

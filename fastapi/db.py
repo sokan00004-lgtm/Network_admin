@@ -1,131 +1,85 @@
-# import asyncpg
-
-# PROTOCOL = "postgresql"
-# USERNAME = "admin"
-# PASSWORD = "adminadmin"
-# HOST = "localhost"
-# PORT = 5432
-# DATABASE = "admin"
-
-# POSTGRESQL_URL = f"{PROTOCOL}://{USERNAME}:{PASSWORD}@{HOST}:{PORT}/{DATABASE}"
-
-# # create table 
-# async def create_table(name):
-#     sql = f"""
-#     CREATE TABLE IF NOT EXISTS {name} (
-#         id SERIAL PRIMARY KEY
-#     )
-#     """
-#     conn = await asyncpg.connect(POSTGRESQL_URL)
-#     await conn.execute(sql)
-#     await conn.close()
-
-# if __name__ == "__main__":
-#     import asyncio
-#     asyncio.run(create_table("sokan"))
-#     print("successs")
-
-
-
+import os
+from contextlib import asynccontextmanager
+from urllib.parse import quote
 
 import asyncpg
 
-PROTOCOL = "postgresql"
-USERNAME = "admin"
-PASSWORD = "adminadmin"
-HOST = "localhost"
-PORT = 5432
-DATABASE = "admin"
 
-POSTGRESQL_URL = f"{PROTOCOL}://{USERNAME}:{PASSWORD}@{HOST}:{PORT}/{DATABASE}"
+def _database_url() -> str:
+    url = os.getenv("POSTGRESQL_URL")
+    if url:
+        return url
+
+    user = quote(os.getenv("POSTGRES_USER", "admin"), safe="")
+    password = quote(os.getenv("POSTGRES_PASSWORD", "adminadmin"), safe="")
+    host = os.getenv("POSTGRES_HOST", "localhost")
+    port = os.getenv("POSTGRES_PORT", "5432")
+    database = os.getenv("POSTGRES_DB", "database")
+    return f"postgresql://{user}:{password}@{host}:{port}/{database}"
 
 
-# Create table
+POSTGRESQL_URL = _database_url()
+
+
+@asynccontextmanager
+async def _connection():
+    conn = await asyncpg.connect(POSTGRESQL_URL)
+    try:
+        yield conn
+    finally:
+        await conn.close()
+
+
 async def create_table():
     sql = """
-    CREATE TABLE IF NOT EXISTS user (
+    CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
         username VARCHAR(50) NOT NULL,
-        password VARCHAR(50) NOT NULL
+        password VARCHAR(255) NOT NULL
     )
     """
-
-    conn = await asyncpg.connect(POSTGRESQL_URL)
-    try:
+    async with _connection() as conn:
         await conn.execute(sql)
-    finally:
-        await conn.close()
 
 
-# Create user
-async def create_user(username, password):
-    sql = f"""
-    INSERT INTO user
-    (username, password)
-    VALUES
-    ('{username}', '{password}')
+async def create_user(username: str, password: str):
+    sql = """
+    INSERT INTO users (username, password)
+    VALUES ($1, $2)
     """
-
-    conn = await asyncpg.connect(POSTGRESQL_URL)
-    try:
-        await conn.execute(sql)
-    finally:
-        await conn.close()
+    async with _connection() as conn:
+        await conn.execute(sql, username, password)
 
 
-# Read user
 async def read_user():
     sql = """
-    SELECT * FROM user
+    SELECT id, username, password FROM users ORDER BY id
     """
-
-    conn = await asyncpg.connect(POSTGRESQL_URL)
-    try:
-        result = await conn.fetch(sql)
-        print(result)
-        return result
-    finally:
-        await conn.close()
+    async with _connection() as conn:
+        rows = await conn.fetch(sql)
+    return [dict(row) for row in rows]
 
 
-# Update user
-async def update_user(id, username, password):
-    sql = f"""
-    UPDATE user
-    SET username = '{username}', password = '{password}'
-    WHERE id = {id}
+async def update_user(user_id: int, username: str, password: str):
+    sql = """
+    UPDATE users
+    SET username = $1, password = $2
+    WHERE id = $3
     """
-
-    conn = await asyncpg.connect(POSTGRESQL_URL)
-    try:
-        await conn.execute(sql)
-    finally:
-        await conn.close()
+    async with _connection() as conn:
+        await conn.execute(sql, username, password, user_id)
 
 
-# Delete user
-async def delete_user(id):
-    sql = f"""
-    DELETE FROM user WHERE id = {id}
+async def delete_user(user_id: int):
+    sql = """
+    DELETE FROM users WHERE id = $1
     """
-
-    conn = await asyncpg.connect(POSTGRESQL_URL)
-    try:
-        await conn.execute(sql)
-    finally:
-        await conn.close()
+    async with _connection() as conn:
+        await conn.execute(sql, user_id)
 
 
 if __name__ == "__main__":
     import asyncio
 
-    # asyncio.run(asyncpg.connect(POSTGRESQL_URL))
-    # asyncio.run(create_table())
-    asyncio.run(create_user("aaaaaa", "aaaaaa"))
-    asyncio.run(create_user("bbbbbb", "bbbbbb"))
-    # asyncio.run(read_user())
-    # asyncio.run(delete_user(1))
-
-    # asyncio.run(update_user(3, "zzzzzz", "zzzzzz"))
-
+    asyncio.run(create_table())
     print("success")
