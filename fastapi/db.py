@@ -12,7 +12,7 @@ def _database_url() -> str:
 
     user = quote(os.getenv("POSTGRES_USER", "admin"), safe="")
     password = quote(os.getenv("POSTGRES_PASSWORD", "adminadmin"), safe="")
-    host = os.getenv("POSTGRES_HOST", "localhost")
+    host = os.getenv("POSTGRES_HOST", "postgres")
     port = os.getenv("POSTGRES_PORT", "5432")
     database = os.getenv("POSTGRES_DB", "database")
     return f"postgresql://{user}:{password}@{host}:{port}/{database}"
