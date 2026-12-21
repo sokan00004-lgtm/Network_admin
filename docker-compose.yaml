@@ -42,7 +42,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: database
     ports:
-      - "8050:8000"
+      - "0500:8000"
    
 
   express:
